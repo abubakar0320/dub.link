@@ -1,4 +1,5 @@
 import { OAUTH_SCOPES } from "@/lib/api/oauth/constants";
+import { R2_URL } from "@dub/utils";
 import * as z from "zod/v4";
 import { createIntegrationSchema, integrationSchema } from "./integration";
 
@@ -32,7 +33,25 @@ export const createOAuthAppSchema = createIntegrationSchema.extend({
   pkce: z.boolean().default(false),
 });
 
-export const updateOAuthAppSchema = createOAuthAppSchema.partial();
+export const updateOAuthAppSchema = createOAuthAppSchema
+  .extend({
+    // Without these overrides, the `.default(false)` / `.default([])` in the
+    // create schemas run for missing keys in Zod 4, so a partial update
+    // would reset `pkce` and clear the screenshots.
+    pkce: z.boolean().optional(),
+    screenshots: z
+      .array(z.string())
+      .max(6, {
+        message: "up to 6 screenshots are allowed",
+      })
+      .transform((screenshots) =>
+        screenshots.map((screenshot) =>
+          screenshot.startsWith(R2_URL) ? screenshot : `${R2_URL}/${screenshot}`,
+        ),
+      )
+      .optional(),
+  })
+  .partial();
 
 // Schema for OAuth2.0 Authorization request
 export const authorizeRequestSchema = z.object({

@@ -137,9 +137,9 @@ export const PATCH = withWorkspace(
             ? (integration.screenshots as string[])
             : [];
 
-          const removedScreenshots = oldScreenshots?.filter(
-            (s) => !screenshots?.includes(s),
-          );
+          const removedScreenshots = screenshots
+            ? oldScreenshots?.filter((s) => !screenshots.includes(s))
+            : [];
 
           await deleteScreenshots(removedScreenshots);
         })(),

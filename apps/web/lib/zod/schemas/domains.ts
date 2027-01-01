@@ -113,14 +113,14 @@ export const createDomainBodySchema = z.object({
     .meta({ example: "acme.com" }),
   expiredUrl: parseUrlSchemaAllowEmpty({ trim: true })
     .nullish()
-    .transform((v) => v || null)
+    .transform((v) => (v === undefined ? undefined : v || null))
     .describe(
       "Redirect users to a specific URL when any link under this domain has expired.",
     )
     .meta({ example: "https://acme.com/expired" }),
   notFoundUrl: parseUrlSchemaAllowEmpty({ trim: true })
     .nullish()
-    .transform((v) => v || null)
+    .transform((v) => (v === undefined ? undefined : v || null))
     .describe(
       "Redirect users to a specific URL when a link under this domain doesn't exist.",
     )
@@ -135,7 +135,7 @@ export const createDomainBodySchema = z.object({
     .meta({ example: false }),
   placeholder: parseUrlSchemaAllowEmpty({ maxLength: 100, trim: true })
     .nullish()
-    .transform((v) => v || null)
+    .transform((v) => (v === undefined ? undefined : v || null))
     .describe(
       "Provide context to your teammates in the link creation modal by showing them an example of a link to be shortened.",
     )
@@ -159,7 +159,19 @@ export const createDomainBodySchemaExtended = createDomainBodySchema.extend({
   deepviewData: z.string().nullish(),
 });
 
-export const updateDomainBodySchema = createDomainBodySchema.partial();
+export const updateDomainBodySchema = createDomainBodySchema
+  .extend({
+    // Without this, the `.default(false)` above runs for a missing key in
+    // Zod 4, so a partial update would unarchive the domain.
+    archived: z
+      .boolean()
+      .optional()
+      .describe(
+        "Whether to archive this domain. `false` will unarchive a previously archived domain.",
+      )
+      .meta({ example: false }),
+  })
+  .partial();
 
 export const transferDomainBodySchema = z.object({
   newWorkspaceId: z
